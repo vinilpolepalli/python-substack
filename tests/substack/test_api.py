@@ -59,6 +59,44 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(retry.allowed_methods, frozenset({"GET", "DELETE"}))
         self.assertFalse(retry.raise_on_status)
 
+    def test_cookies_file_with_wrong_shape_raises_value_error(self):
+        import json
+        import tempfile
+
+        for payload in (None, [], [{"name": "sid", "value": "x"}], {"a": 1}):
+            with self.subTest(payload=payload):
+                with tempfile.NamedTemporaryFile(
+                    "w", suffix=".json", delete=False
+                ) as f:
+                    json.dump(payload, f)
+                try:
+                    with self.assertRaisesRegex(ValueError, "Cookies file must"):
+                        Api(cookies_path=f.name)
+                finally:
+                    os.unlink(f.name)
+
+    def test_cookies_file_with_string_values_is_loaded(self):
+        import json
+        import tempfile
+
+        publication = {
+            "subdomain": "writer",
+            "publication_url": "https://writer.substack.com",
+        }
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump({"substack.sid": "abc"}, f)
+        try:
+            with (
+                patch.object(
+                    Api, "get_user_primary_publication", return_value=publication
+                ),
+                patch.object(Api, "change_publication"),
+            ):
+                api = Api(cookies_path=f.name)
+        finally:
+            os.unlink(f.name)
+        self.assertEqual(api._session.cookies.get("substack.sid"), "abc")
+
     def test_api_exception(self):
         response = Mock(status_code=401, text="Unauthorized")
         with self.assertRaises(SubstackAPIException):

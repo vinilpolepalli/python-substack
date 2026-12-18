@@ -145,3 +145,17 @@ def test_publish_yaml_passes_yaml_folder_for_inline_markdown(
     assert cli.publish_yaml([str(post)]) == 0
 
     assert api.kwargs["markdown_dir"] == post.parent
+
+
+def test_main_reports_wrong_shape_cookies_file_without_traceback(
+    tmp_path, monkeypatch, capsys
+):
+    cookies = tmp_path / "cookies.json"
+    cookies.write_text("null", encoding="utf-8")
+    for name in ("COOKIES_STRING", "COOKIES_PATH"):
+        monkeypatch.delenv(name, raising=False)
+
+    result = cli.main(["--cookies", str(cookies), "status"])
+
+    assert result == 1
+    assert "Cookies file must contain a JSON object" in capsys.readouterr().err

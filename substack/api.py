@@ -109,6 +109,13 @@ class Api:
         if cookies_path is not None:
             with open(cookies_path) as f:
                 cookies = json.load(f)
+            if not isinstance(cookies, dict) or not all(
+                isinstance(key, str) and isinstance(value, str)
+                for key, value in cookies.items()
+            ):
+                raise ValueError(
+                    "Cookies file must contain a JSON object of cookie names to string values"
+                )
             self._session.cookies.update(cookies)
 
         elif cookies_string is not None:

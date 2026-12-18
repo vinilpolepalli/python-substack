@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixed
+
+- A cookies file whose JSON is not an object of string names to string values
+  (for example `null`, a list, or `{"a": 1}`) now raises a `ValueError`, so the
+  `substack` CLI command prints a clean error instead of a traceback.
+
 ## 0.11.0
 
 ### Added
